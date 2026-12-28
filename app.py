@@ -15,7 +15,12 @@ with app.app_context():
 def dashboard_show():
     TodoList.query.all()
     lists = TodoList.query.all()
-    return render_template('dashboard.html',lists=lists)
+    progress = {}
+    for list_item in lists:
+        total = Item.query.filter_by(list_id=list_item.id).count()
+        read = Item.query.filter_by(list_id=list_item.id, is_checked=True).count()
+        progress[list_item.id] = {'done': read, 'total': total}
+        return render_template('dashboard.html',lists=lists,progress=progress)
 
 
 @app.route('/add_list', methods=['POST'])
@@ -70,6 +75,31 @@ def delete_item(item_id):
     db.session.delete(item)
     db.session.commit()
     return redirect(f'/lists/{list_id}')
+
+
+from flask import jsonify
+
+@app.route('/api/lists', methods=['GET'])
+def api_lists():
+    authors = TodoList.query.all()
+    result = []
+    for list_item in authors:
+        total = Item.query.filter_by(list_id=list_item.id).count()
+        done = Item.query.filter_by(list_id=list_item.id, is_checked=True).count()
+        result.append({'id': list_item.id, 'name': list_item.name, 'total': total, 'done': done})
+    return jsonify(result), 200
+
+
+@app.route('/api/lists', methods=['POST'])
+def api_add_list():
+    data = request.get_json()
+    name = data.get('name', '').strip()
+    if name == '' or len(name) > 100:
+        return jsonify({'error': 'Name is required (max 100 characters)'}), 400
+    todolist = TodoList(name=name)
+    db.session.add(todolist)
+    db.session.commit()
+    return jsonify({'id': todolist.id, 'name': todolist.name}), 201
 
 
 if(__name__=="__main__"):

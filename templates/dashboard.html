@@ -18,8 +18,9 @@
     {% for list_item in lists %}
 
         <li>
+            
             <a href="/lists/{{ list_item.id }}">{{ list_item.name }}</a>
-
+            {{ progress[list_item.id].done }} of {{ progress[list_item.id].total }} items completed
             <form action="/delete_list/{{ list_item.id }}" method="POST">
                 <button type="submit">Delete</button>
             </form>
